@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="el" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalcGeo Λυκείου — Δυναμική Γεωμετρία & Ανάλυση</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Math.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.3/math.js"></script>
+  <!-- KaTeX CDN για κανονική μαθηματική γραφή (εκθέτες, κλάσματα, ρίζες) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+
+  <style>
+    /* Custom scrollbar για καθαρή αισθητική */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Clean Print / PDF Styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        overflow: visible !important;
+      }
+      header, .no-print, #canvasControls, #scrubberBar, .tab-buttons {
+        display: none !important;
+      }
+      #appLayout {
+        display: block !important;
+        height: auto !important;
+      }
+      #leftPanel {
+        width: 100% !important;
+        border: none !important;
+        overflow: visible !important;
+        height: auto !important;
+        max-height: none !important;
+      }
+      #rightPanel {
+        width: 100% !important;
+        height: 460px !important;
+        page-break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 12px !important;
+        margin-top: 16px;
+      }
+      #printHeader {
+        display: block !important;
+      }
+    }
+    #printHeader {
+      display: none;
+    }
+
+    /* Μικρές βελτιώσεις για KaTeX σε φωτεινό/σκοτεινό θέμα */
+    .katex {
+      font-size: 1.08em;
+    }
+    .katex-display {
+      margin: 0.25rem 0;
+    }
+    .dark .katex {
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden transition-colors duration-200">
+
+  <!-- Print-only Header -->
+  <div id="printHeader" class="p-4 border-b border-slate-300 mb-4">
+    <h1 class="text-2xl font-bold text-slate-900">CalcGeo Λυκείου — Αναφορά Μελέτης Συνάρτησης</h1>
+    <p id="printFunctionLabel" class="text-base font-mono text-slate-700 mt-1"></p>
+  </div>
+
+  <!-- ΕΠΑΝΩ ΜΠΑΡΑ (Header & Function Input) -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 shrink-0 z-20 shadow-sm">
+    <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-4">
+      <!-- Brand -->
+      <div class="flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold leading-tight tracking-tight">CalcGeo <span class="text-blue-600 dark:text-blue-400">Λυκείου</span></h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5">Δυναμική Γεωμετρία & Ανάλυση</p>
+          </div>
+        </div>
+
+        <!-- Mobile Actions -->
+        <div class="flex lg:hidden items-center gap-2">
+          <button id="themeToggleMobile" type="button" title="Εναλλαγή θέματος" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <span class="theme-icon">🌙</span>
+          </button>
+          <button onclick="window.print()" type="button" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition">
+            Εκτύπωση / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Function Input Form -->
+      <form id="funcForm" class="flex-1 flex flex-col gap-1.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="flex-1 relative flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition px-3 py-1.5">
+            <span class="font-mono font-semibold text-blue-600 dark:text-blue-400 text-sm mr-2 select-none shrink-0">f(x) =</span>
+            <input
+              id="funcInput"
+              type="text"
+              value="x^3 - 3*x"
+              spellcheck="false"
+              placeholder="π.χ. x^3 - 3*x, sin(x) + 0.5*x, x*exp(-x^2/2)"
+              class="w-full bg-transparent outline-none font-mono text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+            />
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm shadow-blue-500/25 transition shrink-0 cursor-pointer">
+            Μελέτη
+          </button>
+        </div>
+
+        <!-- Ζωντανή Προεπισκόπηση KaTeX (Live Math Preview) -->
+        <div class="flex items-center gap-2 px-2 py-0.5 text-xs text-slate-600 dark:text-slate-300 min-h-[26px]">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">Προεπισκόπηση:</span>
+          <div id="liveMathPreview" class="overflow-x-auto max-w-full py-0.5"></div>
+        </div>
+      </form>
+
+      <!-- Desktop Actions -->
+      <div class="hidden lg:flex items-center gap-2 shrink-0">
+        <button id="themeToggleDesktop" type="button" title="Εναλλαγή Φωτεινού/Σκοτεινού θέματος" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium transition flex items-center gap-1.5 cursor-pointer">
+          <span class="theme-icon">🌙</span>
+          <span class="hidden xl:inline text-xs" id="themeLabel">Σκοτεινό</span>
+        </button>
+        <button onclick="window.print()" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          Εκτύπωση / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Γρήγορα Κουμπιά Παραδειγμάτων -->
+    <div class="flex items-center gap-1.5 mt-1.5 overflow-x-auto pb-0.5 no-print">
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1 shrink-0">Παραδείγματα:</span>
+      <button type="button" data-expr="x^3 - 3*x" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer">
+        Πολυωνυμική <span class="katex-inline ml-1" data-tex="x^3 - 3x"></span>
+      </button>
+      <button type="button" data-expr="1/(x-1)" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer">
+        Ρητή <span class="katex-inline ml-1" data-tex="\frac{1}{x-1}"></span>
+      </button>
+      <button type="button" data-expr="sin(x) + 0.5*x" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer">
+        Τριγωνομετρική <span class="katex-inline ml-1" data-tex="\sin(x)+0.5x"></span>
+      </button>
+      <button type="button" data-expr="x*exp(-x^2/2)" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer">
+        Εκθετική <span class="katex-inline ml-1" data-tex="x e^{-x^2/2}"></span>
+      </button>
+      <button type="button" data-expr="(x^2 - 1)/(x - 1)" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 cursor-pointer">
+        Απαλείψιμη <span class="katex-inline ml-1" data-tex="\frac{x^2-1}{x-1}"></span>
+      </button>
+      <button type="button" data-expr="x < 0 ? x^2 : 2*x" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 transition shrink-0 cursor-pointer">
+        Κλαδική <span class="katex-inline ml-1" data-tex="\{x^2,\, 2x\}"></span>
+      </button>
+    </div>
+
+    <!-- Γρήγορο Μαθηματικό Πληκτρολόγιο (Quick Insert Toolbar) -->
+    <div class="flex items-center gap-1 mt-1.5 overflow-x-auto pb-0.5 no-print">
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mr-1 shrink-0">Σύμβολα:</span>
+      <button type="button" data-insert="^2" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="x^2"></span></button>
+      <button type="button" data-insert="^3" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="x^3"></span></button>
+      <button type="button" data-insert="^()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="x^n"></span></button>
+      <button type="button" data-insert="sqrt()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\sqrt{x}"></span></button>
+      <button type="button" data-insert="()/()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\frac{a}{b}"></span></button>
+      <button type="button" data-insert="exp()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="e^x"></span></button>
+      <button type="button" data-insert="ln()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\ln(x)"></span></button>
+      <button type="button" data-insert="sin()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\sin"></span></button>
+      <button type="button" data-insert="cos()" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\cos"></span></button>
+      <button type="button" data-insert="pi" class="math-key px-2 py-0.5 rounded-md text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition shrink-0 cursor-pointer"><span class="katex-inline" data-tex="\pi"></span></button>
+    </div>
+
+    <!-- Error / Status banner -->
+    <div id="errorBanner" class="hidden mt-2 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+      <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+      </svg>
+      <span id="errorText"></span>
+    </div>
+  </header>
+
+  <!-- ΚΥΡΙΩΣ SPLIT-SCREEN ΠΕΡΙΕΧΟΜΕΝΟ -->
+  <main id="appLayout" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- ΑΡΙΣΤΕΡΟ ΠΑΝΕΛ: Ανάλυση & Καρτέλες -->
+    <section id="leftPanel" class="w-full lg:w-[440px] xl:w-[470px] shrink-0 bg-white dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col min-h-0 max-h-[46vh] lg:max-h-none">
+      <!-- Καρτέλες (Tabs) -->
+      <nav class="tab-buttons grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 shrink-0" role="tablist">
+        <button type="button" data-tab="steps" class="tab-btn active py-2.5 px-1 text-[11px] sm:text-xs font-semibold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition cursor-pointer">
+          Βήματα f'
+        </button>
+        <button type="button" data-tab="extrema" class="tab-btn py-2.5 px-1 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
+          Ακρότατα
+        </button>
+        <button type="button" data-tab="limits" class="tab-btn py-2.5 px-1 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
+          Όρια & Ασ.
+        </button>
+        <button type="button" data-tab="range" class="tab-btn py-2.5 px-1 text-[11px] sm:text-xs font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition cursor-pointer">
+          Πεδίο Τιμών
+        </button>
+      </nav>
+
+      <!-- Περιεχόμενο Καρτελών -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Tab 1: Βήματα Παραγώγου -->
+        <div id="tab-steps" class="tab-panel space-y-4">
+          <div class="rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/60 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-300">Συνάρτηση</span>
+              <span class="w-3 h-3 rounded-full bg-blue-600"></span>
+            </div>
+            <div id="displayF" class="font-mono text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words"></div>
+          </div>
+
+          <div class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Πρώτη Παράγωγος</span>
+              <span class="w-3 h-3 rounded-full bg-emerald-600"></span>
+            </div>
+            <div id="displayFp" class="font-mono text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words"></div>
+          </div>
+
+          <div class="rounded-2xl bg-purple-50/60 dark:bg-purple-950/25 border border-purple-200/70 dark:border-purple-900/60 p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-purple-700 dark:text-purple-300">Δεύτερη Παράγωγος</span>
+              <span class="w-3 h-3 rounded-full bg-purple-600"></span>
+            </div>
+            <div id="displayFpp" class="font-mono text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 break-words"></div>
+          </div>
+
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 flex items-center gap-1.5">
+              <span>Αναλυτικά Διδακτικά Βήματα</span>
+            </h2>
+            <div id="stepsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Ακρότατα & Καμπές -->
+        <div id="tab-extrema" class="tab-panel hidden space-y-4">
+          <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-3 text-xs text-slate-600 dark:text-slate-300">
+            Ο εντοπισμός γίνεται αριθμητικά στο τρέχον ορατό οριζόντιο διάστημα <span id="extremaDomainLabel" class="font-mono font-semibold text-slate-900 dark:text-slate-100"></span>. Μετακινήστε ή κάντε zoom στον καμβά για διαφορετικό εύρος.
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Τοπικά Ακρότατα (f'(x) = 0)</h3>
+            <div id="extremaList" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Σημεία Καμπής (f''(x) = 0)</h3>
+            <div id="inflectionList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Όρια & Ασύμπτωτες -->
+        <div id="tab-limits" class="tab-panel hidden space-y-4">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Όριο στο -∞</div>
+              <div id="limitNegInf" class="font-mono text-sm font-bold text-slate-900 dark:text-slate-100 mt-1">—</div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Όριο στο +∞</div>
+              <div id="limitPosInf" class="font-mono text-sm font-bold text-slate-900 dark:text-slate-100 mt-1">—</div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Κατακόρυφες Ασύμπτωτες / Ασυνέχειες</h3>
+            <div id="vAsymptotesList" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Οριζόντιες Ασύμπτωτες</h3>
+            <div id="hAsymptotesList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: Πεδίο Τιμών -->
+        <div id="tab-range" class="tab-panel hidden space-y-4">
+          <div class="rounded-2xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-900/60 p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">Εκτιμώμενο Πεδίο Τιμών</span>
+              <span class="w-3 h-3 rounded-full bg-orange-500"></span>
+            </div>
+            <div id="rangeDisplay" class="font-mono text-lg font-bold text-slate-900 dark:text-slate-100">—</div>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-2">
+              Υπολογισμένο για το τρέχον ορατό διάστημα στον άξονα x: <span id="rangeDomainLabel" class="font-mono font-semibold"></span>.
+            </p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+            <p class="font-semibold text-slate-900 dark:text-slate-100">Τι δείχνει η πορτοκαλί μπάρα στον άξονα y;</p>
+            <p>Ενεργοποιήστε τον διακόπτη <strong>«Πεδίο Τιμών»</strong> πάνω από το γράφημα για να προβάλλετε οπτικά πάνω στον κατακόρυφο άξονα όλες τις τιμές που παίρνει η συνάρτηση <em>f(x)</em> στο τρέχον παράθυρο.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ΔΕΞΙ ΠΑΝΕΛ: Δυναμικός Καμβάς HTML5 -->
+    <section id="rightPanel" class="flex-1 flex flex-col min-w-0 min-h-0 relative bg-slate-50 dark:bg-slate-950">
+      <!-- Επάνω toolbar καμβά: Διακόπτες εμφάνισης & Zoom -->
+      <div id="canvasControls" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-xs font-medium text-blue-700 dark:text-blue-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleF" checked class="accent-blue-600 rounded" />
+            C<sub>f</sub>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-700 dark:text-emerald-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleFp" checked class="accent-emerald-600 rounded" />
+            C<sub>f'</sub>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-xs font-medium text-purple-700 dark:text-purple-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleFpp" class="accent-purple-600 rounded" />
+            C<sub>f''</sub>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleAsymp" checked class="accent-rose-600 rounded" />
+            Ασύμπτωτες
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 text-xs font-medium text-orange-700 dark:text-orange-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleRangeBar" checked class="accent-orange-500 rounded" />
+            Πεδίο Τιμών
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+            <input type="checkbox" id="toggleTangent" checked class="accent-slate-700 rounded" />
+            Εφαπτομένη
+          </label>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="zoomInBtn" type="button" title="Μεγέθυνση" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold text-sm transition cursor-pointer">+</button>
+          <button id="zoomOutBtn" type="button" title="Σμίκρυνση" class="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold text-sm transition cursor-pointer">−</button>
+          <button id="resetViewBtn" type="button" title="Επαναφορά άποψης" class="px-2.5 h-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium transition cursor-pointer">Επαναφορά</button>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper -->
+      <div id="canvasContainer" class="flex-1 relative min-h-[240px]">
+        <canvas id="graphCanvas"></canvas>
+
+        <!-- Floating Live Info Badge (Tangent / Cursor) -->
+        <div id="liveBadge" class="absolute top-3 left-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 shadow-sm text-xs space-y-0.5 pointer-events-none">
+          <div class="font-mono"><span class="text-slate-500 dark:text-slate-400">x₀ =</span> <strong id="badgeX0">1.00</strong></div>
+          <div class="font-mono text-blue-600 dark:text-blue-400"><span>f(x₀) =</span> <strong id="badgeFx0">—</strong></div>
+          <div class="font-mono text-emerald-600 dark:text-emerald-400"><span>f'(x₀) =</span> <strong id="badgeFpx0">—</strong></div>
+        </div>
+      </div>
+
+      <!-- Κάτω μπάρα: Δυναμικός δρομέας (Scrubber για x0) -->
+      <div id="scrubberBar" class="px-4 py-2.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 shrink-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Δρομέας εφαπτομένης <span class="font-mono text-blue-600 dark:text-blue-400">x₀</span>:</span>
+          <span id="scrubberValue" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 min-w-[56px] text-center">1.00</span>
+        </div>
+        <input id="x0Slider" type="range" min="-6" max="6" step="0.05" value="1" class="flex-1 accent-blue-600 cursor-pointer" />
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden md:block shrink-0">
+          Σύρετε τον καμβά για μετακίνηση • Ροδέλα για zoom
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ============================================================
+     * CalcGeo Λυκείου — Core Application Logic
+     * ============================================================
+     */
+    const state = {
+      expr: 'x^3 - 3*x',
+      isPiecewise: false,
+      compiledF: null,
+      compiledFp: null,
+      compiledFpp: null,
+      fpString: '',
+      fppString: '',
+      // Viewport coordinates in math space
+      centerX: 0,
+      centerY: 0,
+      scale: 55, // pixels per unit
+      // Interactive x0 scrubber
+      x0: 1.0,
+      // Analysis results
+      extrema: [],
+      inflections: [],
+      vAsymptotes: [],
+      hAsymptotes: [],
+      rangeMin: null,
+      rangeMax: null,
+      // Visibility toggles
+      showF: true,
+      showFp: true,
+      showFpp: false,
+      showAsymp: true,
+      showRangeBar: true,
+      showTangent: true,
+      // Pan state
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+    };
+
+    // DOM Elements
+    const canvas = document.getElementById('graphCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvasContainer');
+    const funcInput = document.getElementById('funcInput');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorText = document.getElementById('errorText');
+    const x0Slider = document.getElementById('x0Slider');
+
+    // ---------------- Theme Toggle ----------------
+    function updateThemeUI() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.querySelectorAll('.theme-icon').forEach(el => {
+        el.textContent = isDark ? '☀️' : '🌙';
+      });
+      const label = document.getElementById('themeLabel');
+      if (label) label.textContent = isDark ? 'Φωτεινό' : 'Σκοτεινό';
+      draw();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      updateThemeUI();
+    }
+
+    document.getElementById('themeToggleDesktop').addEventListener('click', toggleTheme);
+    document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
+
+    // ---------------- Tabs ----------------
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active', 'border-blue-600', 'text-blue-600', 'dark:text-blue-400', 'font-semibold');
+          b.classList.add('border-transparent', 'text-slate-600', 'dark:text-slate-400', 'font-medium');
+        });
+        btn.classList.add('active', 'border-blue-600', 'text-blue-600', 'dark:text-blue-400', 'font-semibold');
+        btn.classList.remove('border-transparent', 'text-slate-600', 'dark:text-slate-400', 'font-medium');
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${target}`).classList.remove('hidden');
+      });
+    });
+
+    // ---------------- Math Normalization & Symbolic Steps ----------------
+    function normalizeExpr(raw) {
+      return raw
+        .trim()
+        .replace(/ln\(/g, 'log(') // math.js uses log() for natural log
+        .replace(/π/g, 'pi');
+    }
+
+    /**
+     * Μετατρέπει μια μαθηματική έκφραση σε καθαρό LaTeX (με KaTeX rendering)
+     */
+    function exprToLatex(rawExpr) {
+      try {
+        const trimmed = rawExpr.trim();
+        if (!trimmed) return '';
+        // Ειδική διαχείριση κλαδικής συνάρτησης (cond ? a : b)
+        if (trimmed.includes('?') && trimmed.includes(':')) {
+          const qIdx = trimmed.indexOf('?');
+          const cIdx = trimmed.lastIndexOf(':');
+          const cond = trimmed.slice(0, qIdx).trim();
+          const trueBranch = trimmed.slice(qIdx + 1, cIdx).trim();
+          const falseBranch = trimmed.slice(cIdx + 1).trim();
+          const condTex = cond.replace(/<=/g, '\\le ').replace(/>=/g, '\\ge ');
+          const tTex = nodeToPrettyTex(math.parse(normalizeExpr(trueBranch)));
+          const fTex = nodeToPrettyTex(math.parse(normalizeExpr(falseBranch)));
+          return `\\begin{cases} ${tTex}, & ${condTex} \\\\ ${fTex}, & \\text{αλλιώς} \\end{cases}`;
+        }
+        const node = math.parse(normalizeExpr(trimmed));
+        return nodeToPrettyTex(node);
+      } catch {
+        return rawExpr;
+      }
+    }
+
+    function nodeToPrettyTex(node) {
+      return node
+        .toTex({ parenthesis: 'auto', implicit: 'hide' })
+        .replace(/\\ln/g, '\\ln')
+        .replace(/\\log/g, '\\ln')
+        .replace(/\\exp\\left\((.*?)\\right\)/g, 'e^{$1}')
+        .replace(/\\exp\((.*?)\)/g, 'e^{$1}');
+    }
+
+    function renderKatex(element, tex, displayMode = false) {
+      if (!element) return;
+      if (typeof katex !== 'undefined') {
+        try {
+          katex.render(tex, element, {
+            throwOnError: false,
+            displayMode,
+            strict: false
+          });
+          return;
+        } catch {}
+      }
+      element.textContent = tex;
+    }
+
+    function updateLivePreview() {
+      const previewEl = document.getElementById('liveMathPreview');
+      if (!previewEl) return;
+      const raw = funcInput.value.trim();
+      if (!raw) {
+        previewEl.textContent = '—';
+        return;
+      }
+      const tex = exprToLatex(raw);
+      renderKatex(previewEl, `f(x) = ${tex}`, false);
+    }
+
+    function renderStaticKatexElements() {
+      document.querySelectorAll('.katex-inline[data-tex]').forEach(el => {
+        renderKatex(el, el.dataset.tex, false);
+      });
+    }
+
+    function formatGreekMath(str) {
+      return str
+        .replace(/\blog\(/g, 'ln(')
+        .replace(/\s*\*\s*/g, '·');
+    }
+
+    /**
+     * Αναλύει το AST του math.js για να παράγει διδακτικά βήματα στα Ελληνικά με LaTeX
+     */
+    function generateDidacticSteps(node) {
+      const steps = [];
+      try {
+        const ruleName = detectMainRule(node);
+        steps.push({
+          title: '1. Αναγνώριση μορφής συνάρτησης',
+          rule: ruleName.name,
+          detail: ruleName.explanation,
+          tex: `f(x) = ${nodeToPrettyTex(node)}`
+        });
+
+        const rawDeriv = math.derivative(node, 'x');
+        steps.push({
+          title: '2. Εφαρμογή κανόνα παραγώγισης',
+          rule: 'Συμβολική παραγώγιση',
+          detail: 'Υπολογίζουμε την παράγωγο κάθε όρου με βάση τους κανόνες του Λυκείου.',
+          tex: `f'(x) = ${nodeToPrettyTex(rawDeriv)}`
+        });
+
+        const simpDeriv = math.simplify(rawDeriv);
+        steps.push({
+          title: '3. Απλοποίηση της έκφρασης',
+          rule: 'Αλγεβρική απλοποίηση',
+          detail: 'Ομαδοποιούμε όμοιους όρους και απλοποιούμε τους συντελεστές για καθαρότερη μορφή.',
+          tex: `f'(x) = ${nodeToPrettyTex(simpDeriv)}`
+        });
+
+        const secondDeriv = math.simplify(math.derivative(simpDeriv, 'x'));
+        steps.push({
+          title: '4. Υπολογισμός δεύτερης παραγώγου (για κυρτότητα)',
+          rule: "f''(x) = (f'(x))'",
+          detail: 'Χρησιμοποιείται για τον εντοπισμό των σημείων καμπής και της κοιλότητας της καμπύλης.',
+          tex: `f''(x) = ${nodeToPrettyTex(secondDeriv)}`
+        });
+      } catch (e) {
+        steps.push({
+          title: 'Αριθμητική εκτίμηση παραγώγου',
+          rule: 'Κεντρικές πεπερασμένες διαφορές',
+          detail: "Για τη συγκεκριμένη μορφή χρησιμοποιείται ο ορισμός:",
+          tex: `f'(x) \\approx \\frac{f(x+h) - f(x-h)}{2h}`
+        });
+      }
+      return steps;
+    }
+
+    function detectMainRule(node) {
+      if (node.isOperatorNode) {
+        if (node.op === '+' || node.op === '-') {
+          return {
+            name: 'Κανόνας αθροίσματος / διαφοράς',
+            explanation: 'Παραγωγίζουμε κάθε όρο ξεχωριστά: (g ± h)\' = g\' ± h\'.'
+          };
+        }
+        if (node.op === '*') {
+          return {
+            name: 'Κανόνας γινομένου',
+            explanation: 'Εφαρμόζουμε τον τύπο (g·h)\' = g\'·h + g·h\'.'
+          };
+        }
+        if (node.op === '/') {
+          return {
+            name: 'Κανόνας πηλίκου',
+            explanation: 'Εφαρμόζουμε τον τύπο (g/h)\' = (g\'·h - g·h\') / h².'
+          };
+        }
+        if (node.op === '^') {
+          return {
+            name: 'Κανόνας δύναμης',
+            explanation: 'Εφαρμόζουμε τον τύπο (xⁿ)\' = n·xⁿ⁻¹ (ή με κανόνα αλυσίδας αν η βάση είναι σύνθετη).'
+          };
+        }
+      }
+      if (node.isFunctionNode) {
+        return {
+          name: 'Κανόνας αλυσίδας (σύνθετη συνάρτηση)',
+          explanation: `Για τη συνάρτηση ${node.name}(u(x)) εφαρμόζουμε (g(u))' = g'(u)·u'.`
+        };
+      }
+      return {
+        name: 'Βασικός κανόνας παραγώγισης',
+        explanation: 'Παραγώγιση στοιχειώδους συνάρτησης ως προς x.'
+      };
+    }
+
+    // Safe evaluation helpers
+    function evalF(x) {
+      if (!state.compiledF) return NaN;
+      try {
+        const val = state.compiledF.evaluate({ x });
+        return typeof val === 'number' && isFinite(val) ? val : NaN;
+      } catch {
+        return NaN;
+      }
+    }
+
+    function evalFp(x) {
+      if (state.compiledFp) {
+        try {
+          const val = state.compiledFp.evaluate({ x });
+          if (typeof val === 'number' && isFinite(val)) return val;
+        } catch {}
+      }
+      // Numeric fallback
+      const h = 1e-4;
+      const a = evalF(x + h);
+      const b = evalF(x - h);
+      if (!isFinite(a) || !isFinite(b)) return NaN;
+      return (a - b) / (2 * h);
+    }
+
+    function evalFpp(x) {
+      if (state.compiledFpp) {
+        try {
+          const val = state.compiledFpp.evaluate({ x });
+          if (typeof val === 'number' && isFinite(val)) return val;
+        } catch {}
+      }
+      const h = 1e-3;
+      const a = evalFp(x + h);
+      const b = evalFp(x - h);
+      if (!isFinite(a) || !isFinite(b)) return NaN;
+      return (a - b) / (2 * h);
+    }
+
+    // ---------------- Parse & Compile Function ----------------
+    function loadFunction(rawExpr) {
+      state.expr = rawExpr.trim();
+      if (!state.expr) return;
+      errorBanner.classList.add('hidden');
+      updateLivePreview();
+
+      const printLabel = document.getElementById('printFunctionLabel');
+      if (printLabel) {
+        renderKatex(printLabel, `f(x) = ${exprToLatex(state.expr)}`, false);
+      }
+
+      // Detect piecewise (ternary syntax: cond ? a : b)
+      state.isPiecewise = state.expr.includes('?') && state.expr.includes(':');
+      const normalized = normalizeExpr(state.expr);
+
+      try {
+        state.compiledF = math.compile(normalized);
+        // Quick sanity test
+        state.compiledF.evaluate({ x: 1 });
+      } catch (err) {
+        errorBanner.classList.remove('hidden');
+        errorText.textContent = `Μη έγκυρη μαθηματική έκφραση: "${state.expr}". Ελέγξτε τις παρενθέσεις ή τη σύνταξη (π.χ. x^3 - 3*x).`;
+        return;
+      }
+
+      renderKatex(document.getElementById('displayF'), `f(x) = ${exprToLatex(state.expr)}`, true);
+      const stepsContainer = document.getElementById('stepsList');
+      stepsContainer.innerHTML = '';
+
+      if (state.isPiecewise) {
+        state.compiledFp = null;
+        state.compiledFpp = null;
+        document.getElementById('displayFp').textContent = 'Υπολογισμός ανά κλάδο (αριθμητικά στο γράφημα)';
+        document.getElementById('displayFpp').textContent = 'Υπολογισμός ανά κλάδο (αριθμητικά στο γράφημα)';
+        stepsContainer.innerHTML = `
+          <div class="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 text-xs space-y-1">
+            <div class="font-bold text-amber-800 dark:text-amber-300">Κλαδική (Πολύτυπη) Συνάρτηση</div>
+            <p class="text-slate-700 dark:text-slate-300">Για κλαδικές συναρτήσεις, η παραγώγιση γίνεται χωριστά σε κάθε ανοιχτό διάστημα. Στο σημείο αλλαγής τύπου ελέγχονται τα πλευρικά όρια και οι πλευρικές παράγωγοι.</p>
+          </div>
+        `;
+      } else {
+        try {
+          const node = math.parse(normalized);
+          const d1 = math.simplify(math.derivative(node, 'x'));
+          const d2 = math.simplify(math.derivative(d1, 'x'));
+          state.compiledFp = d1.compile();
+          state.compiledFpp = d2.compile();
+          state.fpString = formatGreekMath(d1.toString());
+          state.fppString = formatGreekMath(d2.toString());
+
+          renderKatex(document.getElementById('displayFp'), `f'(x) = ${nodeToPrettyTex(d1)}`, true);
+          renderKatex(document.getElementById('displayFpp'), `f''(x) = ${nodeToPrettyTex(d2)}`, true);
+
+          const steps = generateDidacticSteps(node);
+          steps.forEach(step => {
+            const el = document.createElement('div');
+            el.className = 'rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-1.5';
+            el.innerHTML = `
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="text-xs font-bold text-slate-900 dark:text-slate-100">${step.title}</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">${step.rule}</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-400">${step.detail}</p>
+              <div class="step-math bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-slate-900 dark:text-slate-100 overflow-x-auto"></div>
+            `;
+            renderKatex(el.querySelector('.step-math'), step.tex, true);
+            stepsContainer.appendChild(el);
+          });
+        } catch (err) {
+          state.compiledFp = null;
+          state.compiledFpp = null;
+          document.getElementById('displayFp').textContent = 'Αριθμητική παράγωγος (μη υποστηριζόμενη συμβολική μορφή)';
+          document.getElementById('displayFpp').textContent = 'Αριθμητική δεύτερη παράγωγος';
+        }
+      }
+
+      analyzeFunction();
+      draw();
+    }
+
+    // ---------------- Numerical Analysis ----------------
+    function getVisibleXRange() {
+      const rect = container.getBoundingClientRect();
+      const halfW = (rect.width || 600) / (2 * state.scale);
+      return { xMin: state.centerX - halfW, xMax: state.centerX + halfW };
+    }
+
+    function analyzeFunction() {
+      const { xMin, xMax } = getVisibleXRange();
+      const domainText = `[${xMin.toFixed(1)}, ${xMax.toFixed(1)}]`;
+      document.getElementById('extremaDomainLabel').textContent = domainText;
+      document.getElementById('rangeDomainLabel').textContent = domainText;
+
+      const N = 400;
+      const dx = (xMax - xMin) / N;
+
+      state.extrema = [];
+      state.inflections = [];
+      state.vAsymptotes = [];
+      state.hAsymptotes = [];
+      let minY = Infinity;
+      let maxY = -Infinity;
+
+      let prevY = evalF(xMin);
+      let prevFp = evalFp(xMin);
+      let prevFpp = evalFpp(xMin);
+
+      for (let i = 1; i <= N; i++) {
+        const x = xMin + i * dx;
+        const y = evalF(x);
+        const fp = evalFp(x);
+        const fpp = evalFpp(x);
+
+        if (isFinite(y) && Math.abs(y) < 1e4) {
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+
+        // Detect vertical asymptote (large jump & opposite sign or undefined)
+        if ((isFinite(prevY) && isFinite(y) && Math.abs(y - prevY) > 15 && Math.sign(y) !== Math.sign(prevY))) {
+          const asymX = x - dx / 2;
+          if (!state.vAsymptotes.some(a => Math.abs(a - asymX) < 0.25)) {
+            state.vAsymptotes.push(Number(asymX.toFixed(2)));
+          }
+        }
+
+        // Detect local extrema via sign change of f'(x)
+        if (isFinite(prevFp) && isFinite(fp) && prevFp * fp < 0 && isFinite(y) && Math.abs(y) < 1e3) {
+          const xRoot = x - dx * (fp / (fp - prevFp));
+          const yRoot = evalF(xRoot);
+          if (isFinite(yRoot) && !state.extrema.some(e => Math.abs(e.x - xRoot) < 0.15)) {
+            state.extrema.push({
+              x: xRoot,
+              y: yRoot,
+              type: prevFp > 0 && fp < 0 ? 'max' : 'min'
+            });
+          }
+        }
+
+        // Detect inflection points via sign change of f''(x)
+        if (isFinite(prevFpp) && isFinite(fpp) && prevFpp * fpp < 0 && isFinite(y) && Math.abs(y) < 1e3) {
+          const xInf = x - dx * (fpp / (fpp - prevFpp));
+          const yInf = evalF(xInf);
+          if (isFinite(yInf) && !state.inflections.some(p => Math.abs(p.x - xInf) < 0.2)) {
+            state.inflections.push({ x: xInf, y: yInf });
+          }
+        }
+
+        prevY = y;
+        prevFp = fp;
+        prevFpp = fpp;
+      }
+
+      state.rangeMin = isFinite(minY) ? minY : null;
+      state.rangeMax = isFinite(maxY) ? maxY : null;
+
+      // Estimate limits at +- infinity
+      const negInfVal = evalF(-1000);
+      const posInfVal = evalF(1000);
+      const formatLim = (v) => {
+        if (!isFinite(v)) return 'Δεν υπάρχει / Άπειρο';
+        if (v > 1e5) return '+∞';
+        if (v < -1e5) return '-∞';
+        if (Math.abs(v) < 1e-3) return '0';
+        return v.toFixed(2);
+      };
+      document.getElementById('limitNegInf').textContent = formatLim(negInfVal);
+      document.getElementById('limitPosInf').textContent = formatLim(posInfVal);
+
+      if (isFinite(posInfVal) && Math.abs(posInfVal) < 1e3) {
+        state.hAsymptotes.push(Number(posInfVal.toFixed(2)));
+      }
+      if (isFinite(negInfVal) && Math.abs(negInfVal) < 1e3 && !state.hAsymptotes.some(h => Math.abs(h - negInfVal) < 0.05)) {
+        state.hAsymptotes.push(Number(negInfVal.toFixed(2)));
+      }
+
+      // Render Tab Lists
+      const extremaList = document.getElementById('extremaList');
+      if (state.extrema.length === 0) {
+        extremaList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400 italic p-2">Δεν εντοπίστηκαν τοπικά ακρότατα στο ορατό διάστημα.</div>`;
+      } else {
+        extremaList.innerHTML = state.extrema.map(e => `
+          <div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-xs">
+            <span class="font-semibold ${e.type === 'max' ? 'text-amber-600 dark:text-amber-400' : 'text-teal-600 dark:text-teal-400'}">
+              ${e.type === 'max' ? '▲ Τοπικό Μέγιστο' : '▼ Τοπικό Ελάχιστο'}
+            </span>
+            <span class="font-mono font-bold">(${e.x.toFixed(2)}, ${e.y.toFixed(2)})</span>
+          </div>
+        `).join('');
+      }
+
+      const infList = document.getElementById('inflectionList');
+      if (state.inflections.length === 0) {
+        infList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400 italic p-2">Δεν εντοπίστηκαν σημεία καμπής στο ορατό διάστημα.</div>`;
+      } else {
+        infList.innerHTML = state.inflections.map(p => `
+          <div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-3 py-2 text-xs">
+            <span class="font-semibold text-purple-600 dark:text-purple-400">◆ Σημείο Καμπής</span>
+            <span class="font-mono font-bold">(${p.x.toFixed(2)}, ${p.y.toFixed(2)})</span>
+          </div>
+        `).join('');
+      }
+
+      const vList = document.getElementById('vAsymptotesList');
+      if (state.vAsymptotes.length === 0) {
+        vList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400 italic p-2">Δεν εντοπίστηκαν κατακόρυφες ασύμπτωτες.</div>`;
+      } else {
+        vList.innerHTML = state.vAsymptotes.map(a => `
+          <div class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 px-3 py-2 text-xs font-mono font-bold text-rose-700 dark:text-rose-300">
+            x = ${a}
+          </div>
+        `).join('');
+      }
+
+      const hList = document.getElementById('hAsymptotesList');
+      if (state.hAsymptotes.length === 0) {
+        hList.innerHTML = `<div class="text-xs text-slate-500 dark:text-slate-400 italic p-2">Δεν εντοπίστηκαν οριζόντιες ασύμπτωτες.</div>`;
+      } else {
+        hList.innerHTML = state.hAsymptotes.map(a => `
+          <div class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 px-3 py-2 text-xs font-mono font-bold text-rose-700 dark:text-rose-300">
+            y = ${a}
+          </div>
+        `).join('');
+      }
+
+      const rangeEl = document.getElementById('rangeDisplay');
+      if (state.rangeMin !== null && state.rangeMax !== null) {
+        rangeEl.textContent = `[${state.rangeMin.toFixed(2)}, ${state.rangeMax.toFixed(2)}]`;
+      } else {
+        rangeEl.textContent = '—';
+      }
+    }
+
+    // ---------------- Canvas Drawing ----------------
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function toCanvasX(x, w) {
+      return w / 2 + (x - state.centerX) * state.scale;
+    }
+    function toCanvasY(y, h) {
+      return h / 2 - (y - state.centerY) * state.scale;
+    }
+    function toMathX(px, w) {
+      return state.centerX + (px - w / 2) / state.scale;
+    }
+
+    function drawCurve(fn, color, lineWidth, w, h) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      let penDown = false;
+      let prevPy = null;
+
+      for (let px = 0; px <= w; px += 1.5) {
+        const x = toMathX(px, w);
+        const y = fn(x);
+        if (!isFinite(y) || Math.abs(y) > 1e4) {
+          penDown = false;
+          prevPy = null;
+          continue;
+        }
+        const py = toCanvasY(y, h);
+        // Break line across asymptote jumps
+        if (prevPy !== null && Math.abs(py - prevPy) > h * 0.85) {
+          penDown = false;
+        }
+        if (!penDown) {
+          ctx.moveTo(px, py);
+          penDown = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+        prevPy = py;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      const rect = container.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      if (w === 0 || h === 0) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      ctx.clearRect(0, 0, w, h);
+
+      // Background
+      ctx.fillStyle = isDark ? '#020617' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid & Axes
+      const gridColor = isDark ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.75)';
+      const axisColor = isDark ? '#94a3b8' : '#334155';
+      const textColor = isDark ? '#94a3b8' : '#475569';
+
+      const step = state.scale > 85 ? 0.5 : state.scale < 28 ? 2 : 1;
+      const xStart = Math.floor(toMathX(0, w) / step) * step;
+      const xEnd = Math.ceil(toMathX(w, w) / step) * step;
+      const yBottom = state.centerY - h / (2 * state.scale);
+      const yTop = state.centerY + h / (2 * state.scale);
+      const yStart = Math.floor(yBottom / step) * step;
+      const yEnd = Math.ceil(yTop / step) * step;
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = xStart; x <= xEnd; x += step) {
+        const px = toCanvasX(x, w);
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px, h);
+      }
+      for (let y = yStart; y <= yEnd; y += step) {
+        const py = toCanvasY(y, h);
+        ctx.moveTo(0, py);
+        ctx.lineTo(w, py);
+      }
+      ctx.stroke();
+
+      // Main X and Y Axes
+      const ox = toCanvasX(0, w);
+      const oy = toCanvasY(0, h);
+      ctx.strokeStyle = axisColor;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, oy);
+      ctx.lineTo(w, oy);
+      ctx.moveTo(ox, 0);
+      ctx.lineTo(ox, h);
+      ctx.stroke();
+
+      // Axis labels
+      ctx.fillStyle = textColor;
+      ctx.font = '11px Inter, sans-serif';
+      for (let x = xStart; x <= xEnd; x += step) {
+        if (Math.abs(x) < 1e-6) continue;
+        const px = toCanvasX(x, w);
+        ctx.fillText(Number(x.toFixed(1)), px + 3, Math.min(Math.max(oy + 14, 14), h - 6));
+      }
+      for (let y = yStart; y <= yEnd; y += step) {
+        if (Math.abs(y) < 1e-6) continue;
+        const py = toCanvasY(y, h);
+        ctx.fillText(Number(y.toFixed(1)), Math.min(Math.max(ox + 6, 6), w - 28), py - 4);
+      }
+
+      // Range projection bar on Y-axis
+      if (state.showRangeBar && state.rangeMin !== null && state.rangeMax !== null) {
+        const pyMin = toCanvasY(state.rangeMin, h);
+        const pyMax = toCanvasY(state.rangeMax, h);
+        const barX = Math.min(Math.max(ox, 8), w - 8);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.78)';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(barX, Math.min(Math.max(pyMin, 0), h));
+        ctx.lineTo(barX, Math.min(Math.max(pyMax, 0), h));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Asymptotes (red dashed)
+      if (state.showAsymp) {
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 5]);
+        state.vAsymptotes.forEach(a => {
+          const px = toCanvasX(a, w);
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, h);
+          ctx.stroke();
+        });
+        state.hAsymptotes.forEach(a => {
+          const py = toCanvasY(a, h);
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Curves
+      if (state.showFpp) drawCurve(evalFpp, '#9333ea', 1.8, w, h);
+      if (state.showFp) drawCurve(evalFp, '#10b981', 2.2, w, h);
+      if (state.showF) drawCurve(evalF, '#2563eb', 2.8, w, h);
+
+      // Extrema markers
+      if (state.showF) {
+        state.extrema.forEach(e => {
+          const px = toCanvasX(e.x, w);
+          const py = toCanvasY(e.y, h);
+          ctx.save();
+          ctx.fillStyle = e.type === 'max' ? '#f59e0b' : '#14b8a6';
+          ctx.strokeStyle = isDark ? '#020617' : '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // Live Scrubber x0 & Tangent Line
+      const y0 = evalF(state.x0);
+      const slope = evalFp(state.x0);
+      document.getElementById('badgeX0').textContent = state.x0.toFixed(2);
+      document.getElementById('scrubberValue').textContent = state.x0.toFixed(2);
+      document.getElementById('badgeFx0').textContent = isFinite(y0) ? y0.toFixed(2) : '—';
+      document.getElementById('badgeFpx0').textContent = isFinite(slope) ? slope.toFixed(2) : '—';
+
+      if (state.showTangent && isFinite(y0) && isFinite(slope)) {
+        const px0 = toCanvasX(state.x0, w);
+        const py0 = toCanvasY(y0, h);
+
+        // Tangent line
+        ctx.save();
+        ctx.strokeStyle = isDark ? '#f8fafc' : '#0f172a';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        const span = 2.6;
+        const x1 = state.x0 - span;
+        const y1 = y0 + slope * (x1 - state.x0);
+        const x2 = state.x0 + span;
+        const y2 = y0 + slope * (x2 - state.x0);
+        ctx.beginPath();
+        ctx.moveTo(toCanvasX(x1, w), toCanvasY(y1, h));
+        ctx.lineTo(toCanvasX(x2, w), toCanvasY(y2, h));
+        ctx.stroke();
+        ctx.restore();
+
+        // Point A(x0, f(x0)) on C_f
+        ctx.save();
+        ctx.fillStyle = '#2563eb';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(px0, py0, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Point (x0, f'(x0)) on C_f'
+        if (state.showFp) {
+          const pyFp = toCanvasY(slope, h);
+          ctx.save();
+          ctx.fillStyle = '#10b981';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px0, pyFp, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    // ---------------- Event Listeners ----------------
+    document.getElementById('funcForm').addEventListener('submit', e => {
+      e.preventDefault();
+      loadFunction(funcInput.value);
+    });
+
+    funcInput.addEventListener('input', () => {
+      updateLivePreview();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        funcInput.value = btn.dataset.expr;
+        loadFunction(btn.dataset.expr);
+      });
+    });
+
+    document.querySelectorAll('.math-key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const snippet = btn.dataset.insert;
+        const start = funcInput.selectionStart ?? funcInput.value.length;
+        const end = funcInput.selectionEnd ?? funcInput.value.length;
+        const val = funcInput.value;
+        funcInput.value = val.slice(0, start) + snippet + val.slice(end);
+        // Τοποθετούμε τον κέρσορα μέσα στις παρενθέσεις αν υπάρχουν
+        const parenIdx = snippet.indexOf('(');
+        const newPos = parenIdx !== -1 ? start + parenIdx + 1 : start + snippet.length;
+        funcInput.focus();
+        funcInput.setSelectionRange(newPos, newPos);
+        updateLivePreview();
+      });
+    });
+
+    ['F', 'Fp', 'Fpp', 'Asymp', 'RangeBar', 'Tangent'].forEach(key => {
+      document.getElementById(`toggle${key}`).addEventListener('change', e => {
+        state[`show${key}`] = e.target.checked;
+        draw();
+      });
+    });
+
+    x0Slider.addEventListener('input', e => {
+      state.x0 = parseFloat(e.target.value);
+      draw();
+    });
+
+    document.getElementById('zoomInBtn').addEventListener('click', () => {
+      state.scale = Math.min(state.scale * 1.25, 260);
+      analyzeFunction();
+      draw();
+    });
+    document.getElementById('zoomOutBtn').addEventListener('click', () => {
+      state.scale = Math.max(state.scale / 1.25, 14);
+      analyzeFunction();
+      draw();
+    });
+    document.getElementById('resetViewBtn').addEventListener('click', () => {
+      state.centerX = 0;
+      state.centerY = 0;
+      state.scale = 55;
+      analyzeFunction();
+      draw();
+    });
+
+    // Pan & Zoom on Canvas
+    canvas.addEventListener('mousedown', e => {
+      state.isDragging = true;
+      state.lastMouseX = e.clientX;
+      state.lastMouseY = e.clientY;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!state.isDragging) return;
+      const dx = e.clientX - state.lastMouseX;
+      const dy = e.clientY - state.lastMouseY;
+      state.centerX -= dx / state.scale;
+      state.centerY += dy / state.scale;
+      state.lastMouseX = e.clientX;
+      state.lastMouseY = e.clientY;
+      analyzeFunction();
+      draw();
+    });
+    window.addEventListener('mouseup', () => {
+      state.isDragging = false;
+    });
+
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.scale = Math.min(Math.max(state.scale * factor, 14), 260);
+      analyzeFunction();
+      draw();
+    }, { passive: false });
+
+    // Resize Observer
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      analyzeFunction();
+      draw();
+    });
+
+    // Initial Boot
+    window.onload = function () {
+      renderStaticKatexElements();
+      resizeCanvas();
+      loadFunction(state.expr);
+    };
+  </script>
+</body>
+</html>
